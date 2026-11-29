@@ -139,16 +139,17 @@ test("new signals become one line each, filtered by thread; quiet reads print no
       signal(1, "waiting_approval", { request_id: 5 }),
       signal(2, "waiting_approval", { request_id: 6, thread_id: "thread-b" }),
       signal(3, "request_resolved", { request_id: 5, status: "responded" }),
-      signal(4, "terminal", { status: "completed" }),
+      signal(4, "request_resolved", { request_id: 8, status: "resolved" }),
+      signal(5, "terminal", { status: "completed" }),
     ]),
     filter,
   );
   assert.deepEqual(lines.map((line) => [line.event, line.status ?? null]), [
     ["approval_requested", null],
-    ["request_resolved", "responded"],
+    ["request_resolved", "resolved"],
     ["turn_terminal", "completed"],
   ]);
-  assert.deepEqual(reduceProjection(state, snapshot([signal(4, "terminal")]), filter), []);
+  assert.deepEqual(reduceProjection(state, snapshot([signal(5, "terminal")]), filter), []);
 });
 
 test("gaps, stop, restart, and an absent projection are reported", () => {
@@ -235,12 +236,14 @@ test("watch-cli prints only on projection changes and exits on --until-terminal"
     method: "item/commandExecution/requestApproval",
   });
   runtime.completePending(claimed);
-  await waitFor(2);
+  // Longer than the watcher debounce, so the responded signal gets its own read.
+  await new Promise((resolveDelay) => setTimeout(resolveDelay, 300));
+  assert.equal(stdout.trim().split("\n").length, 1, "own response must not wake the supervisor");
   runtime.recordNotification("turn/completed", { threadId: "thread-a", turn: { id: "turn-1", status: "completed" } });
 
   assert.equal(await exited, 0);
   const events = stdout.trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
-  assert.deepEqual(events.map((event) => event.event), ["approval_requested", "request_resolved", "turn_terminal"]);
+  assert.deepEqual(events.map((event) => event.event), ["approval_requested", "turn_terminal"]);
   assert.equal(events[0]!.request_id, 11);
   assert.doesNotMatch(stdout, /DO_NOT_PRINT|thread-other/);
   assert.equal(stderr, "");
