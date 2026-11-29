@@ -437,7 +437,7 @@ node <repository>/dist/src/watch-cli.js --thread <thread_id> [--until-terminal]
 | `event` | 含义 |
 | --- | --- |
 | `approval_requested` / `input_requested` | 出现新的 pending request；启动时仍未处理的请求以 `replayed: true` 补报 |
-| `request_resolved` | 请求已被回复（`responded`）或被原生侧解决（`resolved`） |
+| `request_resolved` | 请求被原生侧解决（`resolved`）；经 `codex_respond` 回复的请求（`responded`）不输出，避免 supervisor 被自己的回复再次唤醒 |
 | `turn_terminal` | turn 进入终态（`status` 为原生状态） |
 | `signal_gap` | 有界信号历史有缺口 |
 | `bridge_restarted` / `bridge_stopped` | Bridge generation 变化或 projection 文件消失；之前的 live pending state 已丢失 |

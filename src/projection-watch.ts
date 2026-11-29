@@ -8,8 +8,8 @@ import { LEGACY_UX_PROJECTION_ENV, UX_PROJECTION_ENV } from "./ux-projection.js"
  * Local-only watcher over the optional UX projection file.
  *
  * It turns projection signals into one NDJSON line per supervision-relevant
- * change (approval/input requested, request resolved, turn terminal, Bridge
- * generation changes) and prints nothing while the worker is quiet. It is a
+ * change (approval/input requested, request resolved natively, turn terminal,
+ * Bridge generation changes) and prints nothing while the worker is quiet. It is a
  * wake-up hint only: native Codex state read through `codex_observe` remains
  * the source of truth, and the watcher never answers or decides anything.
  */
@@ -127,6 +127,8 @@ function signalLine(signal: ProjectionSignal, extra: Record<string, unknown> = {
     case "waiting_user_input":
       return { event: "input_requested", ...base, ...extra };
     case "request_resolved":
+      // "responded" is the supervisor's own codex_respond: waking it again is noise.
+      if (signal.status === "responded") return null;
       return { event: "request_resolved", ...base, status: signal.status, ...extra };
     case "terminal":
       return { event: "turn_terminal", ...base, status: signal.status, ...extra };
@@ -272,9 +274,9 @@ export interface CliParseResult {
 
 export const WATCH_USAGE = `usage: watch-cli [--thread <id>]... [--projection <absolute path>] [--until-terminal] [--poll-ms <ms>]
 
-Prints one NDJSON line per approval/input request, request resolution, turn
-terminal state, or Bridge restart seen in the local UX projection file, and
-nothing while quiet. Wake-up hint only; read details with codex_observe.`;
+Prints one NDJSON line per approval/input request, native-side request
+resolution, turn terminal state, or Bridge restart seen in the local UX
+projection file, and nothing while quiet or for requests answered by codex_respond. Wake-up hint only; read details with codex_observe.`;
 
 export function parseWatchArgs(argv: readonly string[], environment: NodeJS.ProcessEnv = process.env): CliParseResult {
   const threads = new Set<string>();

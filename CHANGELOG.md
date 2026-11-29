@@ -2,6 +2,10 @@
 
 本文件只记录当前公共仓库 Git 历史中可以核验的事实。当前公开版本为 **V2.2.0**；公共历史中没有单独的 V2.1.0 发布记录。
 
+## 未发布
+
+- watcher CLI 不再为经 `codex_respond` 回复的请求（`responded`）输出 `request_resolved`，避免每次审批后重复唤醒 supervisor；原生侧解决（`resolved`）仍会输出。projection 文件内容不变。
+
 ## V2.2.0（2026-11-26）
 
 - 可选 UX projection 新增 `request_resolved` 信号：supervisor 通过 `codex_respond` 回复（`responded`）或原生 `serverRequest/resolved`（`resolved`）使 pending request 消失时各记录一条；请求类信号新增可选 `request_id`（原始 app-server request ID）。projection 仍不含任何请求参数、命令文本或结果内容。
