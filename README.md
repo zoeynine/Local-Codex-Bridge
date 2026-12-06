@@ -449,7 +449,7 @@ projection 只描述写它的那一个 Bridge 进程。若 MCP 客户端为每�
 node <deployment>/dist/src/socket-relay-cli.js   # LCB_SOCKET_PATH 可覆盖默认 socket
 ```
 
-中继只转发字节，不解析协议、不持有状态，socket 不存在时以空 stdout 退出。多个会话共享同一个 Bridge 时，任一会话都能看到并回答同一 OS user 下任意 thread 的 pending request（与 tunnel 相同的信任边界）；原始 request ID 与 scope 仍逐项核对，并发回答同一请求只会成功一次。
+中继按行原样转发 JSON-RPC 消息，stdout 只输出完整行，socket 不存在时以空 stdout 退出。Bridge 服务重启导致 socket 在客户端仍连接时关闭，中继会在有界窗口内重连（`LCB_RELAY_RECONNECT_MS`，默认 10000，`0` 关闭，上限 60000；60 秒内最多 3 次）：它只重放客户端最初的 `initialize` / `notifications/initialized`（重放的 initialize 响应不会写到 stdout），断开时仍在途的请求一律返回 JSON-RPC 错误 `-32000`（结果未知、未重试），绝不重发。重连失败、重放的 initialize 被拒绝或协商出不同协议版本时，中继在 stderr 说明原因并以 1 退出。Bridge 自身的 live state（pending request、live turn 观察）随重启丢失，仍需用 `codex_observe` 的降级读取核对；原生 thread 不受影响。多个会话共享同一个 Bridge 时，任一会话都能看到并回答同一 OS user 下任意 thread 的 pending request（与 tunnel 相同的信任边界）；原始 request ID 与 scope 仍逐项核对，并发回答同一请求只会成功一次。
 
 Linux / systemd 下可用连线检查确认监督者实际调用的入口确实连到了写 projection 的进程（只发送 `initialize`）：
 

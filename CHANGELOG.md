@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- socket 中继在 Bridge 服务重启后有界重连（`LCB_RELAY_RECONNECT_MS`，默认 10 秒，`0` 关闭；60 秒内最多 3 次），只重放客户端原始的 `initialize` / `notifications/initialized` 握手，不把重放响应写到 stdout；断开时在途的请求返回 `-32000` 错误且不重发。stdout 只输出完整行，断开时残缺的半行被丢弃。首次连接仍然失败即退出。
 - watcher CLI 不再为经 `codex_respond` 回复的请求（`responded`）输出 `request_resolved`，避免每次审批后重复唤醒 supervisor；原生侧解决（`resolved`）仍会输出。projection 文件内容不变。
 
 ## V2.2.0（2026-11-26）
